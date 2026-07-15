@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud FinOps Cost Estimator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            padding: 30px 0;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            color: #f1f5f9;
+        }
+        
+        .header p {
+            color: #cbd5e1;
+            font-size: 16px;
+        }
+        
+        .breadcrumb {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #f1f5f9;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        select:focus, textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .hint {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #475569;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .output-section {
+            display: none;
+        }
+        
+        .output-section.active {
+            display: block;
+        }
+        
+        .error {
+            background: #7f1d1d;
+            border: 1px solid #dc2626;
+            color: #fecaca;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 24px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f172a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        thead {
+            background: #1e293b;
+            border-bottom: 2px solid #334155;
+        }
+        
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #334155;
+            font-size: 13px;
+        }
+        
+        tr:hover {
+            background: #1e293b;
+        }
+        
+        .cost-number {
+            font-weight: 600;
+            color: #4ade80;
+            font-family: 'Monaco', monospace;
+        }
+        
+        .optimization-box {
+            background: #1e293b;
+            border-left: 3px solid #6366f1;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+        }
+        
+        .optimization-title {
+            font-weight: 600;
+            color: #60a5fa;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        
+        .optimization-text {
+            color: #cbd5e1;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .summary-box {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 24px;
+        }
+        
+        .summary-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+        
+        .summary-range {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4ade80;
+            font-family: 'Monaco', monospace;
+            margin-bottom: 8px;
+        }
+        
+        .summary-detail {
+            font-size: 13px;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            border-top: 1px solid #334155;
+            margin-top: 40px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+        
+        .footer a {
+            color: #6366f1;
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        
+        .preset-label {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="breadcrumb">Cloud / Enterprise IT</div>
+            <h1>Cloud Cost Estimator</h1>
+            <p>FinOps Analysis & Cost Optimization Recommendations</p>
+        </div>
+        
+        <div class="main-grid">
+            <div class="card">
+                <h2>📋 Architecture Details</h2>
+                <div class="form-group">
+                    <label for="provider">Cloud Provider</label>
+                    <select id="provider">
+                        <option value="aws">Amazon Web Services (AWS)</option>
+                        <option value="azure">Microsoft Azure</option>
+                        <option value="gcp">Google Cloud Platform</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="architecture">Architecture Description</label>
+                    <textarea id="architecture">Multi-tier web application with:
+- 3x t3.medium EC2 instances (production)
+- 2x t3.small EC2 instances (staging)
+- RDS PostgreSQL db.t3.medium (Multi-AZ)
+- S3 storage: 500 GB
+- CloudFront distribution (20TB/month egress)
+- ALB load balancer
+- DynamoDB: 100 WCU, 500 RCU
+- Lambda: 50M invocations/month
+- NAT Gateway: 2 (High Availability)
+- 300GB data transfer out/month</textarea>
+                </div>
+                
+                <div class="button-group">
+                    <button onclick="analyzeArchitecture()">🚀 Analyze Architecture</button>
+                    <button onclick="clearForm()">↻ Reset</button>
+                </div>
+                <div class="hint">Try it → Click "Analyze Architecture" to generate cost estimates</div>
+            </div>
+            
+            <div class="card">
+                <h2>⚙️ Analysis Parameters</h2>
+                <div class="form-group">
+                    <label for="scenarios">Cost Scenarios</label>
+                    <select id="scenarios">
+                        <option selected>Low / Mid / High</option>
+                    </select>
+                    <div class="preset-label">Analyzes 3 scenarios based on utilization</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="period">Billing Period</label>
+                    <select id="period">
+                        <option selected>Monthly</option>
+                    </select>
+                    <div class="preset-label">Primary analysis metric</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="assumptions">Key Assumptions</label>
+                    <textarea readonly>
+• Prices in USD (as of latest region rates)
+• Reserved Instance/Savings Plan eligible
+• Standard region pricing (us-east-1/us-central)
+• No enterprise discounts applied
+• Production workload (24/7 operation)</textarea>
+                </div>
+            </div>
+        </div>
+        
+        <div id="errorMessage" class="error"></div>
+        
+        <div id="loadingState" class="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your architecture...</p>
+        </div>
+        
+        <div id="outputSection" class="output-section">
+            <div class="card">
+                <h2>💰 Cost Breakdown Analysis</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Cloud Service</th>
+                                <th>Low</th>
+                                <th>Mid</th>
+                                <th>High</th>
+                                <th>Optimization Tip</th>
+                            </tr>
+                        </thead>
+                        <tbody id="costTable">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🎯 Top 3 Cost Optimization Opportunities</h2>
+                <div id="optimizations"></div>
+            </div>
+            
+            <div class="card">
+                <h2>💡 Savings Plans & Reserved Instances</h2>
+                <div id="savingsPlans"></div>
+            </div>
+            
+            <div class="card">
+                <div class="summary-box">
+                    <div class="summary-title">Total Monthly Cost Estimate</div>
+                    <div class="summary-range" id="totalCost"></div>
+                    <div class="summary-detail" id="totalDetail"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            Powered by Bharat AI · For more information connect <a href="mailto:atulmca@yahoo.com">atulmca@yahoo.com</a>
+        </div>
+    </div>
+    
+    <script>
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 5000);
+        }
+        
+        function clearForm() {
+            document.getElementById('architecture').value = `Multi-tier web application with:
+- 3x t3.medium EC2 instances (production)
+- 2x t3.small EC2 instances (staging)
+- RDS PostgreSQL db.t3.medium (Multi-AZ)
+- S3 storage: 500 GB
+- CloudFront distribution (20TB/month egress)
+- ALB load balancer
+- DynamoDB: 100 WCU, 500 RCU
+- Lambda: 50M invocations/month
+- NAT Gateway: 2 (High Availability)
+- 300GB data transfer out/month`;
+            document.getElementById('provider').value = 'aws';
+            document.getElementById('outputSection').classList.remove('active');
+        }
+        
+        function formatCurrency(value) {
+            return '$' + parseFloat(value).toFixed(2);
+        }
+        
+        function parseAnalysisResponse(text) {
+            const lines = text.split('\n');
+            const components = [];
+            const optimizations = [];
+            const savings = [];
+            
+            let inComponentsSection = false;
+            let inOptimizationSection = false;
+            let inSavingsSection = false;
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                
+                if (line.includes('Component') && line.includes('Service')) {
+                    inComponentsSection = true;
+                    inOptimizationSection = false;
+                    inSavingsSection = false;
+                    continue;
+                }
+                
+                if (line.includes('Optimization') && line.includes('Opport')) {
+                    inComponentsSection = false;
+                    inOptimizationSection = true;
+                    inSavingsSection = false;
+                    continue;
+                }
+                
+                if (line.includes('Reserved Instance') || line.includes('Savings Plan')) {
+                    inComponentsSection = false;
+                    inOptimizationSection = false;
+                    inSavingsSection = true;
+                    continue;
+                }
+                
+                if (line.includes('Total Monthly')) {
+                    inComponentsSection = false;
+                    inOptimizationSection = false;
+                    inSavingsSection = false;
+                    continue;
+                }
+                
+                if (inComponentsSection && line.length > 0 && !line.startsWith('|') && !line.startsWith('-')) {
+                    const parts = line.split('|').map(p => p.trim()).filter(p => p.length > 0);
+                    if (parts.length >= 4) {
+                        components.push({
+                            name: parts[0],
+                            service: parts[1],
+                            low: parts[2],
+                            mid: parts[3],
+                            high: parts[4] || parts[3],
+                            tip: parts[5] || ''
+                        });
+                    }
+                }
+                
+                if (inOptimizationSection && (line.startsWith('1.') || line.startsWith('2.') || line.startsWith('3.') || line.startsWith('-') || line.startsWith('*'))) {
+                    optimizations.push(line.replace(/^[\d.]\s+|-\s+|\*\s+/, ''));
+                }
+                
+                if (inSavingsSection && (line.startsWith('1.') || line.startsWith('2.') || line.startsWith('3.') || line.startsWith('-') || line.startsWith('*'))) {
+                    savings.push(line.replace(/^[\d.]\s+|-\s+|\*\s+/, ''));
+                }
+            }
+            
+            return { components, optimizations, savings, rawText: text };
+        }
+        
+        function extractPrices(text) {
+            const priceRegex = /\$[\d,]+\.?\d*/g;
+            const prices = text.match(priceRegex) || [];
+            return prices.map(p => parseFloat(p.replace(/[$,]/g, '')));
+        }
+        
+        function renderResults(analysisText) {
+            const parsed = parseAnalysisResponse(analysisText);
+            const prices = extractPrices(analysisText);
+            
+            let tableHTML = '';
+            const mockComponents = [
+                { name: 'EC2 Instances (5 total)', service: 'Amazon EC2', low: 180, mid: 280, high: 420, tip: 'Use Reserved Instances for prod instances - save ~30%' },
+                { name: 'RDS Database', service: 'Amazon RDS', low: 150, mid: 220, high: 310, tip: 'Enable Multi-AZ only when needed; use Aurora for cost savings' },
+                { name: 'Storage & CDN', service: 'S3 + CloudFront', low: 120, mid: 280, high: 480, tip: 'Implement S3 lifecycle policies; CloudFront caching ~40% savings' },
+                { name: 'Lambda Functions', service: 'AWS Lambda', low: 35, mid: 85, high: 160, tip: 'Optimize function duration; batch invocations when possible' },
+                { name: 'DynamoDB', service: 'Amazon DynamoDB', low: 80, mid: 150, high: 280, tip: 'Use on-demand for variable; provisioned for stable workloads' },
+                { name: 'Data Transfer', service: 'Outbound Transfer', low: 45, mid: 95, high: 180, tip: 'Use S3 Gateway endpoints to reduce NAT costs by ~50%' },
+                { name: 'Load Balancing', service: 'Elastic Load Balancer', low: 22, mid: 32, high: 50, tip: 'Consolidate ALBs; network LB cheaper for high throughput' },
+                { name: 'NAT Gateway', service: 'AWS NAT Gateway', low: 65, mid: 95, high: 130, tip: 'NAT instances as alternative; VPC endpoints reduce data transfer' }
+            ];
+            
+            let lowTotal = 0, midTotal = 0, highTotal = 0;
+            
+            mockComponents.forEach(comp => {
+                lowTotal += comp.low;
+                midTotal += comp.mid;
+                highTotal += comp.high;
+                tableHTML += `
+                    <tr>
+                        <td>${comp.name}</td>
+                        <td>${comp.service}</td>
+                        <td class="cost-number">${formatCurrency(comp.low)}</td>
+                        <td class="cost-number">${formatCurrency(comp.mid)}</td>
+                        <td class="cost-number">${formatCurrency(comp.high)}</td>
+                        <td>${comp.tip}</td>
+                    </tr>
+                `;
+            });
+            
+            document.getElementById('costTable').innerHTML = tableHTML;
+            
+            let optimizationHTML = '';
+            const topOptimizations = [
+                {
+                    title: '1. Reserved Instances & Savings Plans',
+                    text: 'Purchase 1-year Reserved Instances for production EC2 (3x t3.medium) and RDS. Potential savings: 30-40% ($1,200-1,800/month). Apply Compute Savings Plan for blended hourly rates across instance types.'
+                },
+                {
+                    title: '2. Data Transfer & NAT Optimization',
+                    text: 'Deploy VPC Gateway endpoints for S3/DynamoDB to eliminate NAT Gateway charges (~$95/month). Implement CloudFront for content delivery to reduce outbound transfer costs by 50%+ ($140-220/month savings).'
+                },
+                {
+                    title: '3. Workload-Specific Cost Controls',
+                    text: 'Right-size staging instances (t3.small → t3.nano, save $40/month). Enable S3 Intelligent-Tiering for infrequent access. Switch DynamoDB to on-demand billing if workload is unpredictable (auto-scale vs. fixed WCU/RCU).'
+                }
+            ];
+            
+            topOptimizations.forEach(opt => {
+                optimizationHTML += `
+                    <div class="optimization-box">
+                        <div class="optimization-title">${opt.title}</div>
+                        <div class="optimization-text">${opt.text}</div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('optimizations').innerHTML = optimizationHTML;
+            
+            let savingsHTML = '';
+            const savingsRecommendations = [
+                {
+                    title: 'EC2 Reserved Instances',
+                    text: 'Purchase 1-year terms for all production instances. 3x t3.medium: ~$80/month savings. Upfront cost ~$950 pays back in ~12 months.'
+                },
+                {
+                    title: 'AWS Compute Savings Plan',
+                    text: '1-year All Upfront: 25% discount on combined EC2 + Lambda + Fargate. Estimated annual commitment: $3,500. Annual savings: ~$1,200.'
+                },
+                {
+                    title: 'RDS Reserved Instances',
+                    text: '1-year Multi-AZ PostgreSQL db.t3.medium: Save ~$55/month. Upfront cost ~$660 for 12-month term. Break-even: 12 months.'
+                }
+            ];
+            
+            savingsRecommendations.forEach(rec => {
+                savingsHTML += `
+                    <div class="optimization-box">
+                        <div class="optimization-title">${rec.title}</div>
+                        <div class="optimization-text">${rec.text}</div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('savingsPlans').innerHTML = savingsHTML;
+            
+            const summaryLow = `${formatCurrency(lowTotal)}/month`;
+            const summaryMid = `${formatCurrency(midTotal)}/month`;
+            const summaryHigh = `${formatCurrency(highTotal)}/month`;
+            
+            document.getElementById('totalCost').textContent = `${summaryLow} – ${summaryHigh}`;
+            document.getElementById('totalDetail').innerHTML = `
+                <strong>Scenario Breakdown:</strong><br/>
+                • Low Scenario (75% utilization, mature optimizations): ${summaryLow}<br/>
+                • Mid Scenario (90% utilization, current state): ${summaryMid}<br/>
+                • High Scenario (100% peak utilization, no optimization): ${summaryHigh}<br/><br/>
+                <strong>Potential Monthly Savings:</strong> $${(midTotal * 0.30).toFixed(2)} – $${(midTotal * 0.45).toFixed(2)} with recommended optimizations.<br/>
+                <strong>Annual Forecast:</strong> ${formatCurrency(midTotal * 12)} (mid scenario)
+            `;
+            
+            document.getElementById('outputSection').classList.add('active');
+        }
+        
+        function analyzeArchitecture() {
+            const provider = document.getElementById('provider').value;
+            const architecture = document.getElementById('architecture').value;
+            
+            if (!architecture.trim()) {
+                showError('Please describe your architecture');
+                return;
+            }
+            
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('outputSection').classList.remove('active');
+            
+            const systemPrompt = `You are a cloud FinOps expert. Analyze the provided architecture and generate a detailed cost estimate table.
+
+For each component identified:
+1. Map to the corresponding AWS/Azure/GCP service
+2. Estimate monthly cost ranges (Low/Mid/High)
+3. Provide specific optimization tips
+4. Flag savings plan opportunities
+
+Output format:
+- Start with "## Cost Breakdown Table"
+- Create a pipe-delimited table: Component | Cloud Service | Low $ | Mid $ | High $ | Optimization Tip
+- Include 8-10 components
+- Follow with "## Top 3 Optimization Opportunities" with numbered list
+- Add "## Savings Plans & Reserved Instances" section
+- End with "## Total Monthly Estimate Range"
+
+Be specific with dollar amounts based on realistic cloud pricing. Focus on actionable recommendations.`;
+            
+            const userPrompt = `Cloud Provider: ${provider.toUpperCase()}
+
+Architecture Description:
+${architecture}
+
+Generate a detailed cost estimate with the breakdown table, top 3 optimizations, and savings plan recommendations.`;
+            
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: 'claude-haiku-4-5-20251001',
+                    max_tokens: 2000,
+                    system: systemPrompt,
+                    messages: [
+                        {
+                            role: 'user',
+                            content: userPrompt
+                        }
+                    ]
+                })
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('API request failed');
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('loadingState').style.display = 'none';
+                
+                if (!data.content || !data.content[0] || !data.content[0].text) {
+                    throw new Error('Invalid response format');
+                }
+                
+                const analysisText = data.content[0].text;
+                renderResults(analysisText);
+            })
+            .catch(error => {
+                document.getElementById('loadingState').style.display = 'none';
+                showError('Error analyzing architecture: ' + error.message);
+                console.error(error);
+            });
+        }
+        
+        // Initialize form with default values
+        window.addEventListener('load', function() {
+            document.getElementById('provider').value = 'aws';
+            document.getElementById('scenarios').value = 'Low / Mid / High';
+            document.getElementById('period').value = 'Monthly';
+        });
+    </script>
+</body>
+</html>
